@@ -1406,6 +1406,12 @@ with main_tab:
                 "Value": value_usd,
                 "Value ILS": value_ils
             })
+        from pending_cash import pending_cash_row
+        pending_ils = pending_cash_row(_saved_deposits, usd_to_ils)
+        if pending_ils:
+            israeli_rows.append(pending_ils)
+            st.sidebar.metric("מזומן בשקלים · טרם הומר", f"₪{pending_ils['Quantity']:,.2f}",
+                              help="נכלל בשווי התיק, אך אינו חלק מיתרת הדולרים.")
         if israeli_rows:
             israeli_df = pd.DataFrame(israeli_rows)
             df = pd.concat([df, israeli_df], ignore_index=True)
@@ -1496,7 +1502,7 @@ with main_tab:
                 st.sidebar.caption("💡 החישוב מתבסס על האסטרטגיה: 79% ליבה, 15% לוויין, 6% קריפטו. ההפקדה מתוכננת לקרב אותך ליעדים **בלי למכור** נכסים קיימים.")
             df['Portfolio %'] = (df['Value'] / total_value * 100).round(2)
 
-            total_assets = len(portfolio) + len(israeli_stocks)
+            total_assets = len(portfolio) + len(israeli_stocks) + int(pending_ils is not None)
             st.success(f"✅ נטענו {len(df)} נכסים בהצלחה מתוך {total_assets} | שער USD/ILS: ₪{usd_to_ils:.3f}")
 
             if israeli_stocks:
@@ -2829,6 +2835,8 @@ with main_tab:
                     purchase_deductions_usd=_purchase_deductions_usd,
                     usd_to_ils=usd_ils,
                 )
+                if pending_ils:
+                    cash_usd += pending_ils["Quantity"] / usd_ils  # valuation, not a currency conversion
                 total_cost_usd += cash_usd
                 total_value_usd += cash_usd
 
